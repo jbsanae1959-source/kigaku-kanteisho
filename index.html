@@ -156,6 +156,13 @@ html.is-mobile .dl-tools button{display:none}
 .dl-note{font-size:11.5px;line-height:1.35;margin:0 0 3px}.dl-note .scr{display:none}.dl-month{break-inside:avoid;margin:0 0 5mm}.dl-month h3{font-size:17px;line-height:1.2}.dl-month h3 small{font-size:14px}
 .dl-month th,.dl-month td{font-size:14px;line-height:1.15;padding:1.3px 3px;font-weight:600;color:#1c2b1b}.dl-month td.k,.dl-month th{font-weight:700}.dl-month td.hit,.dl-month td.sun,.dl-month tr.st td{color:#b3261e}.dl-month td.sat{color:#1f5a96}.dl-month td.h{color:#7a2a1c;font-weight:700}.dl-note{color:#1c2b1b!important}.dl-month tr.many td{background:#fdeeea}
 html.dl-only .result-panel>:not(.dl){display:none!important}html.dl-only .dl{break-before:auto}}
+/* 五行バランスの時点比較 */
+.gg-top,.gg-three{display:grid;gap:12px;align-items:start}.gg-top{grid-template-columns:1fr 1fr}.gg-three{grid-template-columns:repeat(3,1fr)}
+.gg-top .text-block{margin:0}.gg-cap{text-align:center;font-weight:600}.gg-cap b{color:#435a39}.gg-cap small{display:block;font-size:13px;font-weight:400;line-height:1.45;color:var(--ink)}
+.gg-src{font-size:13px;line-height:1.5;margin:6px 2px 0;color:var(--ink)}
+.gg-tools{margin:0 0 10px;max-width:260px}.gg-base{margin:0 0 8px}.gg-base b{color:#435a39}
+@media(max-width:560px){.gg-top,.gg-three{grid-template-columns:1fr}.gg-three svg,.gg-top svg{max-width:270px!important}}
+@media print{.gg-tools{display:none!important}.gg-top{grid-template-columns:1fr 1fr!important}.gg-three{grid-template-columns:repeat(3,1fr)!important;gap:4mm}.gg-cap small,.gg-src{font-size:11.5px}.gg-top svg{max-width:270px!important}.gg-three svg{margin:2px auto!important}}
 </style>
 <script>
   // 2026-10-07｜仕様確定：Android・iPhoneでは「印刷」「PDF保存」を非表示（PCは変更なし）
@@ -241,12 +248,15 @@ html.dl-only .result-panel>:not(.dl){display:none!important}html.dl-only .dl{bre
       </div></details>
 
       <details class="reading"><summary>人生のヒント</summary><div class="reading-body">
-        <div class="text-block" id="gogyoBalanceBlock"><div class="tb-label">五行バランス</div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <div style="flex:1;min-width:240px"><div style="text-align:center;font-weight:600">生まれ持った五行バランス</div><div id="gogyoBalanceChart"></div></div>
-            <div style="flex:1;min-width:240px"><div id="targetGogyoBalanceTitle" style="text-align:center;font-weight:600">処理日の五行バランス</div><div id="targetGogyoBalanceChart"></div></div>
-          </div></div>
-        <div class="text-block" id="gogyoFoodAdviceBlock"><div class="tb-label">あなたの五行と食べ物</div><div class="tb-body" id="gogyoFoodAdvice"></div></div>
+        <div class="gg-top">
+          <div class="text-block" id="gogyoBalanceBlock"><div class="tb-label">生まれ持った五行のバランス</div><div id="gogyoBalanceChart"></div></div>
+          <div class="text-block" id="gogyoFoodAdviceBlock"><div class="tb-label">あなたの五行と食べ物</div><div class="tb-body" id="gogyoFoodAdvice"></div><p class="gg-src" id="ggFoodSrc"></p></div>
+        </div>
+        <div class="text-block" id="ggBlock" style="margin-top:14px"><div class="tb-label">年・月・日を加えた五行バランス</div>
+          <div class="gg-tools"><label for="ggDate">基準の日<input type="date" id="ggDate" min="1926-02-01" max="2060-12-15"></label></div>
+          <p class="gg-base" id="ggBase"></p>
+          <div class="gg-three" id="ggThree"></div>
+        </div>
       </div></details>
 
       <details class="reading dl" id="dailyBlock"><summary>日別運気・方位鑑定表（3か月）</summary><div class="reading-body">
@@ -1122,7 +1132,7 @@ function countGogyo(kanShiList) {
   return count;
 }
 // ===== 翔氣塾・五行の食べ物アドバイス =====
-function renderGogyoFoodAdvice(gogyo) {
+function renderGogyoFoodAdvice(gogyo, when = '今') {
   const target = document.getElementById('gogyoFoodAdvice');
   if (!target) return;
 
@@ -1143,15 +1153,17 @@ function renderGogyoFoodAdvice(gogyo) {
   const maxValue = Math.max(...elements.map(e => gogyo[e] || 0));
   const strongest = elements.filter(e => (gogyo[e] || 0) === maxValue);
   const names = strongest.join('・');
-  const foods = strongest.map(e => {
+  // 強い五行のエネルギーを漏らす先（相生：木→火→土→金→水→木）の食べ物を出す
+  const next = { '木':'火', '火':'土', '土':'金', '金':'水', '水':'木' };
+  const foods = elements.filter(e => strongest.some(s => next[s] === e)).map(e => {
     const d = foodDict[e];
     return `${e}（${d.color}・${d.taste}）：${d.foods}`;
   });
 
   target.textContent =
-    `今は${names}の力が強く表れています。` +
+    `${when}は${names}の力が強く表れています。` +
     `強い力を使い続けるだけでなく、周囲に分け、自分自身をいたわる時間も大切にしましょう。\n` +
-    `五行に対応する食べ物の例：\n${foods.join('\n')}\n` +
+    `強い力を漏らす食べ物の例（${strongest.map(s => s + '→' + next[s]).join('、')}）：\n${foods.join('\n')}\n` +
     `食事は無理なく、さまざまな食材を組み合わせて楽しみましょう。`;
 
   target.style.whiteSpace = 'pre-line';
@@ -1183,7 +1195,7 @@ function getTargetDateKanshi() {
   };
 }
 // 五行バランスのレーダーチャートを描画
-function drawGogyoBalance(gogyo, targetId = 'gogyoBalanceChart') {
+function drawGogyoBalance(gogyo, targetId = 'gogyoBalanceChart', scale = 4) {
   const target = document.getElementById(targetId);
   if (!target) return;
 
@@ -1193,7 +1205,7 @@ function drawGogyoBalance(gogyo, targetId = 'gogyoBalanceChart') {
   const cx = 150;
   const cy = 145;
   const maxRadius = 95;
-  const maxValue = Math.max(4, ...values); // 5以上でも枠内に収める
+  const maxValue = Math.max(scale, ...values); // 5以上でも枠内に収める
 
   function point(index, value) {
     const angle = (-90 + index * 72) * Math.PI / 180;
@@ -1470,6 +1482,75 @@ function renderNenGetsuUnTest({nichiKan,nenStar}){
   $('dlStart').addEventListener('change',draw);
   $('dlPrint').addEventListener('click',()=>{document.documentElement.classList.add('dl-only');window.print();});
   addEventListener('afterprint',()=>document.documentElement.classList.remove('dl-only'));
+})();
+</script>
+<!-- 五行バランスの時点比較と、PDFのファイル名 -->
+<script>
+(function(){
+  const $=id=>document.getElementById(id), ymd=(y,m,d)=>y+'年'+m+'月'+d+'日';
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+  let me=null,pdfName='';
+  // 基準日が、気学でどの年・どの月にあたるか（万年暦の干支の切り替わりで見る）
+  function term(key){
+    const r=MANNEN_DB[key];if(!r||r.slice(0,9).some(v=>!v))return null;
+    const [y,m,d]=key.split('-').map(Number), mid=MANNEN_DB[dateKey(y,7,1)]||MANNEN_DB[dateKey(y-1,7,1)];
+    const ky=mid&&MANNEN_DB[dateKey(y,7,1)]?(r[1]+r[2]===mid[1]+mid[2]?y:y-1):y;
+    const sd=setsuDay_(y,m), ms=new Date(y,m-1-(d<sd?1:0),15), mn=new Date(ms.getFullYear(),ms.getMonth()+1,15);
+    const from=(yy,mm)=>{const s=setsuDay_(yy,mm);return s?ymd(yy,mm,s):'';};
+    const until=(yy,mm)=>{const s=setsuDay_(yy,mm);if(!s)return '';const e=new Date(yy,mm-1,s-1);return ymd(e.getFullYear(),e.getMonth()+1,e.getDate());};
+    return {year:ky,month:[ms.getFullYear(),ms.getMonth()+1],day:[y,m,d],kan:[r[1]+r[2],r[4]+r[5],r[7]+r[8]],
+      yearTerm:from(ky,2)+'〜'+until(ky+1,2),monthTerm:from(ms.getFullYear(),ms.getMonth()+1)+'〜'+until(mn.getFullYear(),mn.getMonth()+1)};
+  }
+  function build(birth,jikan,gender,key){
+    const b=MANNEN_DB[birth],t=term(key);if(!b||!t)return null;
+    const toki=getTimeData(jikan,b[6],b[7],b[9]||'陽',b[0],gender);
+    const base=[b[1],b[2],b[4],b[5],b[7],b[8],toki.kan,toki.shi];
+    return {t,born:countGogyo(base),steps:[1,2,3].map(n=>countGogyo(base.concat([...t.kan.slice(0,n).join('')])))};
+  }
+  window.gogyoCompare_={term,build};
+  function draw(){
+    const three=$('ggThree'),key=$('ggDate').value;three.replaceChildren();$('ggBase').textContent='';$('gogyoFoodAdvice').textContent='';$('ggFoodSrc').textContent='';
+    if(!me)return;
+    const v=key&&key>=me.birth?build(me.birth,me.jikan,me.gender,key):null;
+    if(!v){$('ggBase').textContent=key&&key<me.birth?'基準の日は、生まれた日からあとの日を選んでください。':'基準の日を入れてください（1926年2月1日〜2060年12月15日）。';return;}
+    const t=v.t,scale=Math.max(4,...v.steps.flatMap(s=>Object.values(s)));
+    $('ggBase').append('基準の日：',el('b','',ymd(...t.day)),'　（年と月は、節入りで切り替わります）');
+    drawGogyoBalance(v.born,'gogyoBalanceChart',scale);
+    const mon=t.month[0]+'年'+t.month[1]+'月';
+    renderGogyoFoodAdvice(v.steps[1],key===me.made?'今':mon+'の運気で');
+    $('ggFoodSrc').textContent='下の「② 年月」（'+mon+'の運気）のバランスから見ています。';
+    [['年','生まれた命式＋年の干支「'+t.kan[0]+'」',t.year+'年の運気',t.yearTerm],
+     ['年月','年＋月の干支「'+t.kan[1]+'」',t.month[0]+'年'+t.month[1]+'月の運気',t.monthTerm],
+     ['年月日','年月＋日の干支「'+t.kan[2]+'」',ymd(...t.day),'その日だけ']].forEach((c,i)=>{
+      const box=el('div','gg-item'),cap=el('div','gg-cap'),g=el('div');g.id='ggChart'+(i+1);
+      cap.append(el('b','','①②③'[i]+' '+c[0]),el('small','',c[1]),el('small','',c[2]),el('small','',c[3]));
+      box.append(cap,g);three.append(box);drawGogyoBalance(v.steps[i],g.id,scale);
+    });
+  }
+  // ファイル名に使えない記号は全角に置きかえる。「様」は重ねない
+  function fileName(name,date){
+    const wide={'\\':'￥','/':'／',':':'：','*':'＊','?':'？','"':'”','<':'＜','>':'＞','|':'｜'};
+    let n=name.replace(/[\\/:*?"<>|]/g,c=>wide[c]).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim();
+    n=[...n].slice(0,60).join('').replace(/^[.\s]+|[.\s]+$/g,'');
+    return '気学鑑定書-'+(n?n+(n.endsWith('様')?'':'様')+'-':'')+ymd(date.getFullYear(),date.getMonth()+1,date.getDate());
+  }
+  window.pdfFileName_=fileName;
+  // PDFの名前はページの題名から決まるので、印刷の間だけ題名を変える
+  const title=document.title;
+  const setTitle=()=>{if(pdfName&&$('kanteishoArea').style.display==='block')document.title=pdfName;};
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.kt-actions button,#dlPrint'))setTitle();},true);
+  addEventListener('beforeprint',setTitle);
+  addEventListener('afterprint',()=>{document.title=title;});
+  const run=window.createKanteisho;
+  window.createKanteisho=async function(){
+    await run();
+    if($('kanteishoArea').style.display!=='block')return;
+    const n=new Date();
+    me={birth:$('birthdate').value,jikan:$('birth-jikan').value,gender:$('gender').value};
+    pdfName=fileName($('name').value,n);
+    $('ggDate').value=me.made=dateKey(n.getFullYear(),n.getMonth()+1,n.getDate());draw();
+  };
+  $('ggDate').addEventListener('change',draw);
 })();
 </script>
 </body>
