@@ -97,7 +97,7 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #8f
 .kt-actions{display:flex;gap:10px;margin-top:16px}
 .btn-action{flex:1;background:#f2f5ed;color:#4c653e;border:1px solid #c9d7bf}
 .btn-action.primary{background:#537741;color:#fff;border-color:#537741}
-html.is-mobile .kt-actions{display:none!important}
+html.is-mobile .kt-actions button:not(.primary){display:none}
 .btn-back{display:block;margin:14px auto 0;background:none;border:0;color:#506c41;text-decoration:underline;text-underline-offset:3px}
 .about{margin-top:22px}
 .about .reading-body p{margin:0 0 10px}
@@ -163,9 +163,11 @@ html.dl-only .result-panel>:not(.dl){display:none!important}html.dl-only .dl{bre
 .gg-tools{margin:0 0 10px;max-width:260px}.gg-base{margin:0 0 8px}.gg-base b{color:#435a39}
 @media(max-width:560px){.gg-top,.gg-three{grid-template-columns:1fr}.gg-three svg,.gg-top svg{max-width:270px!important}}
 @media print{.gg-tools{display:none!important}.gg-top{grid-template-columns:1fr 1fr!important}.gg-three{grid-template-columns:repeat(3,1fr)!important;gap:4mm}.gg-cap small,.gg-src{font-size:11.5px}.gg-top svg{max-width:270px!important}.gg-three svg{margin:2px auto!important}}
+#pdfBox p{margin:12px 0 8px;font-size:15px;line-height:1.6}#pdfBox small{display:block;margin-top:6px;font-size:14px;line-height:1.5}.pdf-save{display:block;padding:14px;border-radius:10px;background:#537741;color:#fff;font-weight:700;text-align:center;text-decoration:none}
+@media print{#pdfBox{display:none!important}}
 </style>
 <script>
-  // 2026-10-07｜仕様確定：Android・iPhoneでは「印刷」「PDF保存」を非表示（PCは変更なし）
+  // 2026-10-07｜Android・iPhoneでは「印刷」を非表示（2026-12-31｜「PDF保存」は、A4に組み立てる方法で表示に変更。PCは変更なし）
   (function () {
     if (/Android|iPhone|iPod/i.test(navigator.userAgent || '')) {
       document.documentElement.classList.add('is-mobile');
@@ -1550,7 +1552,7 @@ function renderNenGetsuUnTest({nichiKan,nenStar}){
     n=[...n].slice(0,60).join('').replace(/^[.\s]+|[.\s]+$/g,'');
     return '気学鑑定書-'+(n?n+(n.endsWith('様')?'':'様')+'-':'')+ymd(date.getFullYear(),date.getMonth()+1,date.getDate());
   }
-  window.pdfFileName_=fileName;
+  window.pdfFileName_=fileName;window.pdfName_=()=>pdfName;
   // PDFの名前はページの題名から決まるので、印刷の間だけ題名を変える
   const title=document.title;
   const setTitle=()=>{if(pdfName&&$('kanteishoArea').style.display==='block')document.title=pdfName;};
@@ -1567,6 +1569,125 @@ function renderNenGetsuUnTest({nichiKan,nenStar}){
     $('ggDate').value=me.made=dateKey(n.getFullYear(),n.getMonth()+1,n.getDate());draw();
   };
   $('ggDate').addEventListener('change',draw);
+})();
+</script>
+<!-- 携帯のPDF保存：A4のページを自分で組み立てて、どの携帯でも同じ枚数・同じ分かれ方にする -->
+<script>
+(function(){
+  const $=id=>document.getElementById(id), S=2;
+  // 縦（鑑定書）と横（日別表）。1mm=96/25.4px
+  const MM=96/25.4, P={w:210*MM,h:297*MM,m:12*MM}, L={w:297*MM,h:210*MM,m:8*MM};
+  const css=()=>[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/@media\s+print/g,'@media all')
+    +'\nbody{background:#fff!important;min-height:0!important;margin:0!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}main{margin:0!important}.result-panel{min-height:0!important}.kanteisho-area *{animation:none!important;transition:none!important}';
+  function part(daily){
+    const a=$('kanteishoArea').cloneNode(true);
+    a.querySelectorAll('.kt-actions,.btn-back,.text-button,.dl-tools,.gg-tools,.note,button,input,select,script,[hidden],#pdfBox').forEach(e=>e.remove());
+    a.querySelectorAll('details').forEach(d=>{d.open=true;d.setAttribute('open','');});
+    const p=a.querySelector('.result-panel'),dl=a.querySelector('#dailyBlock');
+    if(daily)[...p.children].forEach(c=>{if(c!==dl)c.remove();});else dl.remove();
+    return a;
+  }
+  function frame(node,size){
+    const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');
+    f.style.cssText='position:fixed;left:-5000px;top:0;border:0;visibility:hidden;width:'+size.w+'px;height:'+size.h+'px';
+    document.body.append(f);const d=f.contentDocument;d.open();d.write('<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"></head><body><main></main></body></html>');d.close();
+    const s=d.createElement('style');s.textContent=css();d.head.append(s);d.querySelector('main').append(d.importNode(node,true));return f;
+  }
+  // 途中で切ってはいけない固まりを集め、A4に入るところで区切る
+  function pages(d,H){
+    const box=[],add=(t,b)=>{if(b-t>1)box.push([t,b]);};
+    d.querySelectorAll('.setsu,.overview,.kigaku-table,.text-block:not(#monthlyBlock),.month-card,.chart-block,.gg-top,.gg-three,.dl-note,.dl-month,tr,svg').forEach(e=>{const r=e.getBoundingClientRect();add(r.top,r.bottom);});
+    d.querySelectorAll('summary,.tb-label,.kt-section-label,.chart-block h3,.dl-month h3').forEach(e=>{const r=e.getBoundingClientRect();if(r.height)add(r.top,r.bottom+60);});
+    const w=d.createTreeWalker(d.querySelector('main'),NodeFilter.SHOW_TEXT);
+    let last=0;while(w.nextNode()){if(!w.currentNode.data.trim())continue;const g=d.createRange();g.selectNodeContents(w.currentNode);for(const r of g.getClientRects()){add(r.top,r.bottom);last=Math.max(last,r.bottom);}}
+    d.querySelectorAll('table,svg,.text-block,.tb-body').forEach(e=>{last=Math.max(last,e.getBoundingClientRect().bottom);});
+    last+=2;const out=[];let top=Math.max(0,Math.min(...box.map(b=>b[0]))-2);
+    while(top<last-3&&out.length<40){
+      let y=top+H;
+      if(y>=last)y=last;
+      else{
+        for(let hit=true;hit;){hit=false;for(const [t,b] of box)if(t<y-.5&&b>y+.5&&t>top+3){y=t;hit=true;}}
+        const big=box.filter(([t,b])=>t<=top+3&&b>y+.5&&b-t>H*.5).map(b=>b[1]);if(big.length)y=Math.max(...big);  // 1枚より長い固まりは縮めて1枚に
+      }
+      out.push([top,y]);
+      const rest=box.filter(b=>b[0]>=y-1).map(b=>b[0]);if(!rest.length)break;top=Math.min(...rest)-1;
+    }
+    return out;
+  }
+  // 色を256色までにまとめて縮める（文字がにじまず、写真用の形式より軽い）。古い携帯ではJPEGにする
+  async function small(x,c){
+    if(typeof CompressionStream==='undefined')return null;
+    try{
+      const W=c.width,Hh=c.height,q=new Uint32Array(x.getImageData(0,0,W,Hh).data.buffer),n=new Map();
+      for(let i=0;i<q.length;i++){const v=q[i]&0xffffff;n.set(v,(n.get(v)||0)+1);}
+      // 近い色は1つにまとめ、多い順に256色を選ぶ
+      const box=new Map();for(const [v,k] of n){const g=(v>>3&31)|(v>>11&31)<<5|(v>>19&31)<<10,o=box.get(g);if(!o)box.set(g,[k,v,k]);else{o[0]+=k;if(k>o[2]){o[1]=v;o[2]=k;}}}
+      const pal=[...box.values()].sort((a,b)=>b[0]-a[0]).slice(0,256).map(o=>o[1]),to=new Map();
+      for(const v of n.keys()){let m=1e9,w=0;for(let i=0;i<pal.length&&m;i++){const p=pal[i],a=(v&255)-(p&255),b=(v>>8&255)-(p>>8&255),d=(v>>16)-(p>>16),e=a*a+b*b+d*d;if(e<m){m=e;w=i;}}to.set(v,w);}
+      const px=new Uint8Array(q.length);let pv=-1,pi=0;for(let i=0;i<q.length;i++){const v=q[i]&0xffffff;if(v!==pv){pv=v;pi=to.get(v);}px[i]=pi;}
+      const j=new Uint8Array(await new Response(new Blob([px]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+      return {j,pal:pal.map(p=>[p&255,p>>8&255,p>>16].map(v=>v.toString(16).padStart(2,'0')).join('')).join('')};
+    }catch(e){return null;}
+  }
+  const load=u=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error('画像にできませんでした'));i.src=u;});
+  async function shots(node,size,step){
+    const f=frame(node,size);await new Promise(r=>setTimeout(r,60));
+    const d=f.contentDocument,H=size.h-size.m*2,list=pages(d,H),full=Math.ceil(d.documentElement.scrollHeight)+20;
+    const html=new XMLSerializer().serializeToString(d.querySelector('main')),style=css().replace(/]]>/g,'');f.remove();
+    const out=[];
+    for(const [a,b] of list){
+      const h=b-a,k=Math.min(1,H/h),url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(size.w*S)+'" height="'+Math.round(h*S)+'" viewBox="0 '+a+' '+size.w+' '+h+'"><foreignObject x="0" y="0" width="'+size.w+'" height="'+full+'"><body xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA['+style+']]></style>'+html+'</body></foreignObject></svg>');
+      const img=await load(url),c=document.createElement('canvas');c.width=Math.round(size.w*S);c.height=Math.round(size.h*S);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      const put=()=>x.drawImage(img,(size.w-size.w*k)/2*S,size.m*S,size.w*k*S,h*k*S);put();
+      const ink=()=>{const q=x.getImageData(0,0,c.width,Math.min(c.height,900)).data;let n=0;for(let i=0;i<q.length;i+=64)if(q[i]<160)n++;return n;};
+      if(ink()<20){await new Promise(r=>setTimeout(r,400));put();if(ink()<20)throw new Error('ページが白くなりました');}
+      const j=await small(x,c)||{j:new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.72))).arrayBuffer())};
+      out.push({...j,w:c.width,h:c.height,pw:size.w*.75,ph:size.h*.75});c.width=c.height=0;step();
+    }
+    return out;
+  }
+  function pdf(list,title){
+    const enc=new TextEncoder(),buf=[],pos=[];let n=0;const put=v=>{const b=typeof v==='string'?enc.encode(v):v;buf.push(b);n+=b.length;};
+    const obj=(i,...v)=>{pos[i]=n;put(i+' 0 obj\n');v.forEach(put);put('\nendobj\n');};
+    const hex='FEFF'+[...Array(title.length)].map((_,i)=>title.charCodeAt(i).toString(16).padStart(4,'0')).join('');
+    put('%PDF-1.4\n');put(new Uint8Array([37,226,227,207,211,10]));
+    obj(1,'<</Type/Catalog/Pages 2 0 R/Lang(ja)/ViewerPreferences<</DisplayDocTitle true>>>>');
+    obj(2,'<</Type/Pages/Count '+list.length+'/Kids['+list.map((_,i)=>(4+i*3)+' 0 R').join(' ')+']>>');obj(3,'<</Title<'+hex+'>>>');
+    list.forEach((p,i)=>{const a=4+i*3,w=p.pw.toFixed(2),h=p.ph.toFixed(2),s='q '+w+' 0 0 '+h+' 0 0 cm /I Do Q';
+      obj(a,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+w+' '+h+']/Resources<</XObject<</I '+(a+2)+' 0 R>>>>/Contents '+(a+1)+' 0 R>>');
+      obj(a+1,'<</Length '+s.length+'>>\nstream\n'+s+'\nendstream');
+      obj(a+2,'<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+(p.pal?'/ColorSpace[/Indexed/DeviceRGB '+(p.pal.length/6-1)+'<'+p.pal+'>]/BitsPerComponent 8/Filter/FlateDecode/Length ':'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ')+p.j.length+'>>\nstream\n',p.j,'\nendstream');});
+    const c=4+list.length*3,at=n;put('xref\n0 '+c+'\n0000000000 65535 f \n');for(let i=1;i<c;i++)put(String(pos[i]).padStart(10,'0')+' 00000 n \n');
+    put('trailer\n<</Size '+c+'/Root 1 0 R/Info 3 0 R>>\nstartxref\n'+at+'\n%%EOF');return new Blob(buf,{type:'application/pdf'});
+  }
+  window.makePdf_=async function(step=()=>{}){
+    const a=await shots(part(false),P,step),b=await shots(part(true),L,step),name=window.pdfName_()||'気学鑑定書';
+    return {blob:pdf(a.concat(b),name),name:name+'.pdf',count:a.length+b.length};
+  };
+  if(!document.documentElement.classList.contains('is-mobile'))return;
+  const box=document.createElement('div');box.id='pdfBox';box.setAttribute('role','status');document.querySelector('.kt-actions').after(box);
+  let busy=false,url='';
+  const clear=()=>{box.replaceChildren();if(url){URL.revokeObjectURL(url);url='';}};
+  window.savePDF=async function(){
+    if(busy)return;busy=true;clear();const btn=document.querySelector('.kt-actions .primary');btn.disabled=true;
+    const p=document.createElement('p');box.append(p);let n=0;p.textContent='PDFを作っています…';
+    try{
+      const r=await window.makePdf_(()=>{p.textContent='PDFを作っています…（'+(++n)+'枚目）';});
+      const file=new File([r.blob],r.name,{type:'application/pdf'});url=URL.createObjectURL(r.blob);
+      p.textContent='PDFができました（'+r.count+'枚）。下のボタンで保存してください。';
+      const a=document.createElement('a');a.className='pdf-save';a.href=url;a.download=r.name;a.textContent='PDFを保存する';
+      // iPhoneは共有の画面から「"ファイル"に保存」を選ぶ
+      if(/iPhone|iPod/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
+        a.addEventListener('click',e=>{e.preventDefault();navigator.share({files:[file]}).catch(x=>{if(x.name!=='AbortError')p.textContent='保存の画面を開けませんでした。SafariかChromeで開いて、もう一度お試しください。';});});
+        const s=document.createElement('small');s.textContent='次の画面で「“ファイル”に保存」を選びます。';box.append(a,s);
+      }else box.append(a);
+      a.scrollIntoView({block:'center'});
+    }catch(x){p.textContent='PDFを作れませんでした（'+(x&&x.message||x)+'）。';}
+    btn.disabled=false;busy=false;
+  };
+  const run=window.createKanteisho;window.createKanteisho=async function(){clear();await run();};
+  ['ggDate','dlStart'].forEach(i=>$(i).addEventListener('change',clear));
 })();
 </script>
 </body>
