@@ -1132,7 +1132,8 @@ function countGogyo(kanShiList) {
   return count;
 }
 // ===== 翔氣塾・五行の食べ物アドバイス =====
-function renderGogyoFoodAdvice(gogyo, when = '今') {
+// born：生まれ持った五行。命式8文字のうち4つ以上の五行がある人を「偏りの強い人」とする
+function renderGogyoFoodAdvice(gogyo, when = '今月', born = null) {
   const target = document.getElementById('gogyoFoodAdvice');
   if (!target) return;
 
@@ -1155,15 +1156,30 @@ function renderGogyoFoodAdvice(gogyo, when = '今') {
   const names = strongest.join('・');
   // 強い五行のエネルギーを漏らす先（相生：木→火→土→金→水→木）の食べ物を出す
   const next = { '木':'火', '火':'土', '土':'金', '金':'水', '水':'木' };
-  const foods = elements.filter(e => strongest.some(s => next[s] === e)).map(e => {
+  const total = born ? elements.reduce((n, e) => n + (born[e] || 0), 0) : 0;
+  const top = born ? Math.max(...elements.map(e => born[e] || 0)) : 0;
+  const strongBorn = total === 8 && top >= 4 ? elements.filter(e => born[e] === top) : [];
+  // 偏りの強い人には、その五行そのものと一つ手前（さらに強めてしまう食べ物）は出さない
+  const harms = e => strongBorn.includes(e) || strongBorn.includes(next[e]);
+  let from = strongest.filter(s => !harms(next[s]));
+  const useBorn = from.length === 0;
+  if (useBorn) from = strongBorn.filter(s => !harms(next[s]));
+  const picks = elements.filter(e => from.some(s => next[s] === e));
+  const foods = picks.map(e => {
     const d = foodDict[e];
     return `${e}（${d.color}・${d.taste}）：${d.foods}`;
   });
+  const pick = picks.map(e => '「' + e + '」').join('');
+  const now = `${when}は${names}の力が強く出ています。`;
 
-  target.textContent =
-    `${when}は${names}の力が強く表れています。` +
-    `強い力を使い続けるだけでなく、周囲に分け、自分自身をいたわる時間も大切にしましょう。\n` +
-    `強い力を漏らす食べ物の例（${strongest.map(s => s + '→' + next[s]).join('、')}）：\n${foods.join('\n')}\n` +
+  target.textContent = (strongBorn.length
+    ? `生まれ持った${strongBorn.join('・')}の強さは、仕事や暮らしで生かせる持ち味です。${now}` +
+      `強い力を使い続けるだけでなく、周囲に分け、自分自身をいたわる時間も大切にしましょう。\n` +
+      (useBorn ? `食材を選ぶときは、生まれ持った${from.join('・')}の強さを漏らす${pick}の食べ物も取り入れてみましょう。`
+               : `食材を選ぶときは、次の五行${pick}の食べ物も取り入れてみましょう。`)
+    : `${now}${when}の運気を手がかりに、無理なく続けられる過ごし方を選びましょう。\n` +
+      `食材は、${pick}の食べ物を普段の献立に少し添えるくらいで十分です。`) +
+    `\n食べ物の例（${from.map(s => s + '→' + next[s]).join('、')}）：\n${foods.join('\n')}\n` +
     `食事は無理なく、さまざまな食材を組み合わせて楽しみましょう。`;
 
   target.style.whiteSpace = 'pre-line';
@@ -1517,8 +1533,8 @@ function renderNenGetsuUnTest({nichiKan,nenStar}){
     $('ggBase').append('基準の日：',el('b','',ymd(...t.day)),'　（年と月は、節入りで切り替わります）');
     drawGogyoBalance(v.born,'gogyoBalanceChart',scale);
     const mon=t.month[0]+'年'+t.month[1]+'月';
-    renderGogyoFoodAdvice(v.steps[1],key===me.made?'今':mon+'の運気で');
-    $('ggFoodSrc').textContent='下の「② 年月」（'+mon+'の運気）のバランスから見ています。';
+    renderGogyoFoodAdvice(v.steps[1],key===me.made?'今月':mon,v.born);
+    $('ggFoodSrc').textContent=(Math.max(...Object.values(v.born))>=4?'生まれ持ったバランスと、':'')+'下の「② 年月」（'+mon+'の運気）のバランスから見ています。';
     [['年','生まれた命式＋年の干支「'+t.kan[0]+'」',t.year+'年の運気',t.yearTerm],
      ['年月','年＋月の干支「'+t.kan[1]+'」',t.month[0]+'年'+t.month[1]+'月の運気',t.monthTerm],
      ['年月日','年月＋日の干支「'+t.kan[2]+'」',ymd(...t.day),'その日だけ']].forEach((c,i)=>{
