@@ -139,6 +139,22 @@ body{background:#fff}main{max-width:none;padding:0}
 .reading summary,.tb-label,.chart-block h3,#daiunChartSummary{break-after:avoid}
 .setsu{padding:6px 10px;font-size:13px;line-height:1.5;margin-bottom:8px}.setsu,.setsu p{font-size:13px}.setsu p{margin:0 0 1px}.setsu .setsu-now{margin:3px 0}.setsu .setsu-now strong{font-size:16px}#setsuMonth,#setsuYear,#setsuNewYear:not([hidden]){display:inline}.overview>div{padding:3px}.overview span{display:inline;margin-right:6px}.overview strong{font-size:15px}.result-head h2{font-size:20px;margin:0}.kt-name{margin:4px 0 0}.kt-meta{margin:0 0 4px}.overview{margin-bottom:6px}.setsu-list{margin-top:3px}.setsu-list summary{min-height:0}.setsu-list ul{grid-template-columns:repeat(4,1fr);gap:0 22px}.setsu-list li{padding:0;font-size:12px;line-height:1.5;border:0}.setsu-list li.year{display:none}.setsu-list summary::after{content:none!important}.mc-term{display:inline;font-size:12px}.chart-block{margin-bottom:8px}.fortune-legend{font-size:12px;margin:2px 0}
 }
+/* 日別運気・方位鑑定表 */
+.dl-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:8px}.dl-tools label{flex:1 1 190px}.dl-tools button{background:#f2f5ed;color:#4c653e;border:1px solid #c9d7bf;padding:0 16px}
+html.is-mobile .dl-tools button{display:none}
+.dl-note{font-size:14px;line-height:1.6;color:#4c5d44;margin:0 0 10px}.dl-note b{color:#435a39}
+.dl-month{margin:0 0 20px}.dl-month h3{font-size:18px;margin:0 0 2px;color:#435a39}.dl-month h3 small{font-size:14px;font-weight:600;margin-left:8px;color:var(--ink)}
+.dl-month table{width:100%;border-collapse:collapse;line-height:1.35;background:#fff}
+.dl-month th,.dl-month td{border:1px solid #cbd8bd;padding:5px 2px;text-align:center;font-size:15px;white-space:nowrap}
+.dl-month th{background:#e4edd6;color:#33452c;font-size:14px}.dl-month td.k{font-weight:700}
+.dl-month .d{text-align:left;padding-left:7px;white-space:normal}.dl-month .d span{display:inline-block;margin-right:12px}
+.dl-month .hit{color:#b3261e;font-weight:700}.dl-month tr.many td{background:#fdeeea}.dl-month .sat{color:#1f5a96}.dl-month .sun{color:#b3261e}
+.dl-month tr.st td{background:#fff6f3;border-top:2px solid #c9402f;color:#b3261e;font-weight:700;white-space:normal}.dl-month td.ng{background:#eee;color:#444}
+@media screen and (max-width:480px){.dl-month table,.dl-month thead,.dl-month tbody{display:block}.dl-month tr{display:grid;grid-template-columns:13% 6% 10% 10% 11% 11% repeat(5,6%) 9%;border-bottom:2px solid #b9cba6}.dl-month th,.dl-month td{font-size:13px;padding:6px 0;border-width:0 1px 0 0}.dl-month th{font-size:12px}.dl-month th.t:nth-child(5),.dl-month th.t:nth-child(6){font-size:11px}.dl-month .d{grid-column:1/-1;border-top:1px solid #dfe8d5;padding:5px 6px;font-size:15px}.dl-month th.d{font-size:12px}.dl-month tr.st td{grid-column:1/-1;font-size:14px}.dl-month td.ng{grid-column:3/-1}.dl-month h3 small{display:block;margin:0}}
+@media print{@page daily{size:A4 landscape;margin:8mm 12mm}.dl{page:daily;break-before:page}.dl-tools,.dl>summary{display:none!important}.dl .reading-body{padding:0}.dl,.dl.reading:last-of-type{border:0}
+.dl-note{font-size:12px;line-height:1.4;margin:0 0 4px}.dl-month{break-inside:avoid;margin:0 0 5mm}.dl-month h3{font-size:17px;line-height:1.2}.dl-month h3 small{font-size:14px}
+.dl-month th,.dl-month td{font-size:14px;line-height:1.15;padding:1.3px 3px}.dl-month tr.many td{background:#fdeeea}
+html.dl-only .result-panel>:not(.dl){display:none!important}html.dl-only .dl{break-before:auto}}
 </style>
 <script>
   // 2026-10-07｜仕様確定：Android・iPhoneでは「印刷」「PDF保存」を非表示（PCは変更なし）
@@ -230,6 +246,12 @@ body{background:#fff}main{max-width:none;padding:0}
             <div style="flex:1;min-width:240px"><div id="targetGogyoBalanceTitle" style="text-align:center;font-weight:600">処理日の五行バランス</div><div id="targetGogyoBalanceChart"></div></div>
           </div></div>
         <div class="text-block" id="gogyoFoodAdviceBlock"><div class="tb-label">あなたの五行と食べ物</div><div class="tb-body" id="gogyoFoodAdvice"></div></div>
+      </div></details>
+
+      <details class="reading dl" id="dailyBlock"><summary>日別運気・方位鑑定表（3か月）</summary><div class="reading-body">
+        <div class="dl-tools"><label for="dlStart">いつから（3か月分）<input type="date" id="dlStart" min="1926-02-01" max="2060-12-15"></label><button type="button" id="dlPrint">この表だけ印刷・PDF</button></div>
+        <p class="dl-note"><b>中宮</b>：その日の日盤の中心の星　<b>通変星・十二運</b>：生日の十干から見た、その日の星と勢い<br><b>個人の災い</b>：破＝破れ　暗＝暗剣殺　傷＝傷官　絶＝絶　晦＝晦気（●が該当、計は0〜5）<br><b>悪い方位</b>：暗＝暗剣　五＝五黄　破＝日破　本＝本命（その日の日盤で判定）。書いていない方位は、この4つに当たらない方位です。</p>
+        <div id="dlArea"></div>
       </div></details>
 
       <div class="kt-actions"><button type="button" class="btn-action" onclick="window.print()">🖨 印刷</button><button type="button" class="btn-action primary" onclick="savePDF()">PDF保存</button></div>
@@ -1370,6 +1392,82 @@ function renderNenGetsuUnTest({nichiKan,nenStar}){
   let closed=[];
   addEventListener('beforeprint',()=>{closed=[...all()].filter(d=>!d.open);closed.forEach(d=>d.open=true);});
   addEventListener('afterprint',()=>{closed.forEach(d=>d.open=false);closed=[];});
+})();
+</script>
+<!-- 日別運気・方位鑑定表：判定は「20260611-運勢鑑定書.xlsx」シート1〜17の数式と同じ -->
+<script>
+(function(){
+  const $=id=>document.getElementById(id), DAY=864e5, YOBI='日月火水木金土', SETSU=['','小寒','立春','啓蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪'];
+  // 方位と定位の星。並びはExcelの BH〜BO と同じ
+  const HOUI=[['北',1],['東北',8],['東',3],['東南',4],['南',9],['南西',2],['西',7],['北西',6]];
+  const HA={子:9,丑:2,寅:2,卯:7,辰:6,巳:6,午:1,未:8,申:8,酉:3,戌:4,亥:4}; // 日支の反対側（日破）の定位
+  const KANGO={甲:'己',乙:'庚',丙:'辛',丁:'壬',戊:'癸',己:'甲',庚:'乙',辛:'丙',壬:'丁',癸:'戊'};
+  const SHIGO={子:'丑',丑:'子',寅:'亥',卯:'戌',辰:'酉',巳:'申',午:'未',未:'午',申:'巳',酉:'辰',戌:'卯',亥:'寅'};
+  const at=(star,center)=>(star-center+9+4)%9+1;      // 日盤で、その星が座る定位
+  // 5つの災いと4つの方位。項目を足すときは、この2つの一覧に足す
+  const WAZA=[['破',x=>x.seat===x.ha],['暗',x=>x.center!==5&&x.seat===x.anken],['傷',x=>getTsuhen(x.kan,x.dk)==='傷官'],['絶',x=>getJuniin(x.kan,x.ds)==='絶'],['晦',x=>x.dk===KANGO[x.kan]&&x.ds===SHIGO[x.shi]]];
+  const KYO=[['暗',(x,p)=>x.center!==5&&p===x.anken],['五',(x,p)=>x.center!==5&&p===10-x.anken],['破',(x,p)=>p===x.ha],['本',(x,p)=>p===x.seat]];
+  const iso=t=>new Date(t).toISOString().slice(0,10), utc=(y,m,d)=>Date.UTC(y,m-1,d);
+  function judge(birth,key){
+    const r=MANNEN_DB[key], b=MANNEN_DB[birth];
+    if(!b||!r||r.slice(0,9).some(v=>!v))return null;
+    const center=DOUKAI_STAR_NUM[r[6]], hon=DOUKAI_STAR_NUM[b[0]];
+    if(!center||!hon||!HA[r[8]]||!KANGO[b[7]]||!SHIGO[b[8]])return null;
+    const x={center,seat:at(hon,center),anken:10-at(5,center),ha:HA[r[8]],kan:b[7],shi:b[8],dk:r[7],ds:r[8]};
+    return {kanshi:r[7]+r[8],chugu:r[6].slice(0,2).replace('四縁','四緑'),tsuhen:getTsuhen(b[7],r[7]),juniin:getJuniin(b[7],r[8]),waza:WAZA.map(w=>w[1](x)),houi:HOUI.map(([n,p])=>[n,KYO.filter(k=>k[1](x,p)).map(k=>k[0])]).filter(h=>h[1].length)};
+  }
+  // 終わりの日：開始日の3か月後の前日。3か月後に同じ日がないときは、その月の末日まで
+  function endOf(y,m,d){
+    const n=new Date(Date.UTC(y,m-1+3+1,0)), end=n.getUTCDate();
+    return d>end?n.getTime():Date.UTC(y,m-1+3,d)-DAY;
+  }
+  function range(start){
+    const [y,m,d]=start.split('-').map(Number), out=[];
+    for(let t=utc(y,m,d),e=endOf(y,m,d);t<=e;t+=DAY)out.push(iso(t));
+    return out;
+  }
+  window.dailyKantei_={judge,range};
+  const el=(tag,cls,text,span)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;if(span)e.colSpan=span;return e;};
+  let who=null;
+  function draw(){
+    const area=$('dlArea'), start=$('dlStart').value;area.replaceChildren();
+    if(!who)return;
+    if(!start||start<'1926-02-01'||start>'2060-12-15'){area.append(el('p','','開始日を入れてください。'));return;}
+    let box=null,body=null,cur='';
+    for(const key of range(start)){
+      const [y,m,d]=key.split('-').map(Number), st=setsuDay_(y,m);
+      if(cur!==key.slice(0,7)){
+        cur=key.slice(0,7);box=el('section','dl-month');
+        const h=el('h3','',y+'年'+m+'月');h.append(el('small','',who.name+' 様　｜　節入り：'+(st?m+'月'+st+'日（'+SETSU[m]+'）':'未計算')));
+        const t=el('table'),hr=el('tr'),th=el('thead');['日付','曜','干支','中宮','通変星','十二運',...WAZA.map(w=>w[0]),'計','悪い方位・内訳'].forEach((c,i,a)=>hr.append(el('th',i===a.length-1?'d':i>2&&i<6?'t':'',c)));
+        th.append(hr);body=el('tbody');t.append(th,body);box.append(h,t);area.append(box);
+      }
+      if(d===st){
+        const r=MANNEN_DB[key],tr=el('tr','st');
+        tr.append(el('td','','節入り　'+SETSU[m]+'　｜　ここから'+(m===2?y+'年・':'')+m+'月の運気（'+(r[3]+'・'+r[4]+r[5]).replace('四縁','四緑')+'）',WAZA.length+8));body.append(tr);
+      }
+      const w=new Date(utc(y,m,d)).getUTCDay(), j=judge(who.birth,key), tr=el('tr');
+      tr.append(el('td','k',m+'/'+d),el('td',w===0?'sun':w===6?'sat':'',YOBI[w]));
+      if(!j)tr.append(el('td','ng','未計算（暦の範囲外、またはデータなし）',WAZA.length+6));
+      else{
+        const n=j.waza.filter(Boolean).length;if(n>1)tr.className='many';
+        tr.append(el('td','k',j.kanshi),el('td','t',j.chugu),el('td','t',j.tsuhen),el('td','t',j.juniin),...j.waza.map(v=>el('td',v?'hit':'',v?'●':'-')),el('td',n?'hit':'',String(n)));
+        const c=el('td','d');if(!j.houi.length)c.textContent='なし';
+        j.houi.forEach(([p,l])=>c.append(el('span','',p+'：'+l.join('・'))));tr.append(c);
+      }
+      body.append(tr);
+    }
+  }
+  const run=window.createKanteisho;
+  window.createKanteisho=async function(){
+    await run();
+    if($('kanteishoArea').style.display!=='block')return;
+    const n=new Date();who={name:$('name').value.trim(),birth:$('birthdate').value};
+    $('dlStart').value=dateKey(n.getFullYear(),n.getMonth()+1,n.getDate());draw();
+  };
+  $('dlStart').addEventListener('change',draw);
+  $('dlPrint').addEventListener('click',()=>{document.documentElement.classList.add('dl-only');window.print();});
+  addEventListener('afterprint',()=>document.documentElement.classList.remove('dl-only'));
 })();
 </script>
 </body>
