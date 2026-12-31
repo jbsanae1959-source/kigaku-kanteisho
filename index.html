@@ -38,7 +38,6 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #8f
 .btn-create:hover{background:#436437}
 .btn-create:disabled{background:#9fb193;border-color:#9fb193;cursor:default}
 .clear{color:#4f6344;background:#f5f7f0;border:1px solid #c8d5bf;padding:0 16px}
-.sample{display:block;width:100%;margin-top:12px;padding:6px 4px;min-height:34px;font-size:14px;background:none;color:#506c41;border:0;text-decoration:underline;text-underline-offset:3px}
 .msg{white-space:pre-line;margin:14px 0 0;padding:12px;border-radius:9px;background:#fbeee6;color:#7c3a22;font-size:15px;line-height:1.6}
 .note{font-size:13px;color:#64715c;line-height:1.6;margin:12px 2px 0;text-align:center}
 .kanteisho-area{display:none;scroll-margin-top:10px}
@@ -212,7 +211,6 @@ html.dl-only .result-panel>:not(.dl){display:none!important}html.dl-only .dl{bre
         </select></div>
       <div class="actions"><button type="button" class="btn-create" id="btnCreate" onclick="createKanteisho()">鑑定書を作成する</button><button type="button" class="clear" id="btnClear">クリア</button></div>
     </div>
-    <button type="button" class="sample" id="btnSample">入力せずに結果の見本を見る</button>
     <p class="msg" id="uiMsg" role="alert" hidden></p>
   </section>
   <p class="note">入力内容は保存・送信されません。</p>
@@ -1413,10 +1411,6 @@ function renderNenGetsuUnTest({nichiKan,nenStar}){
     for(const id of ['name','gender','birthdate','birth-jikan'])$(id).value='';
     for(const id of ['err-name','err-gender','err-birthdate'])$(id).style.display='none';
     say('');goBack();
-  });
-  $('btnSample').addEventListener('click',()=>{
-    $('name').value='見本のお客様';$('gender').value='female';$('birthdate').value='1980-05-15';$('birth-jikan').value='';
-    window.createKanteisho();
   });
   // 印刷・PDFでは、閉じている項目もすべて載せる
   const all=()=>area.querySelectorAll('details');
