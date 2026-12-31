@@ -56,6 +56,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #8f
 .setsu{border:2px solid #c9402f;border-radius:10px;background:#fff6f3;padding:11px 14px;margin:0 0 14px;font-size:15px;line-height:1.7;break-inside:avoid}
 .setsu strong{display:block;color:#b3261e;font-size:17px;line-height:1.5;margin-bottom:4px}
 .setsu{font-size:16px}.setsu p{margin:0 0 5px}.setsu p:last-child{margin-bottom:0}.setsu-title{font-weight:700;color:#435a39;margin-bottom:3px}.setsu .setsu-now{text-align:center;margin:9px 0}.setsu .setsu-now strong{font-size:21px;margin:0}
+.setsu-list{margin-top:8px;border-top:1px solid #efcfc8}.setsu-list summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:700;color:#435a39}.setsu-list summary::-webkit-details-marker{display:none}.setsu-list summary::after{content:"＋"}.setsu-list[open] summary::after{content:"−"}
+.setsu-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.setsu-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #f3ddd7}.setsu-list span{white-space:nowrap}@media(max-width:620px){.setsu-list ul{grid-template-columns:1fr}}.setsu-list li.now{font-weight:700;color:#b3261e}.setsu-list li.year{grid-column:1/-1;border:0;padding-top:10px;font-weight:700;color:#435a39}
 .mc-term{font-size:14px;color:var(--muted);margin-bottom:4px}
 .reading{border-top:1px solid #d7e0ce}
 .reading:last-of-type{border-bottom:1px solid #d7e0ce}
@@ -135,7 +137,7 @@ body{background:#fff}main{max-width:none;padding:0}
 #daiunChartArea,.fortune-chart-area{overflow:visible}
 #daiunChartArea svg,.fortune-chart-area svg{min-width:0!important;width:100%!important;max-height:58mm}
 .reading summary,.tb-label,.chart-block h3,#daiunChartSummary{break-after:avoid}
-.setsu{padding:6px 10px;font-size:13px;line-height:1.5;margin-bottom:8px}.setsu,.setsu p{font-size:13px}.setsu p{margin:0 0 1px}.setsu .setsu-now{margin:3px 0}.setsu .setsu-now strong{font-size:16px}.mc-term{display:inline;font-size:12px}.chart-block{margin-bottom:8px}.fortune-legend{font-size:12px;margin:2px 0}
+.setsu{padding:6px 10px;font-size:13px;line-height:1.5;margin-bottom:8px}.setsu,.setsu p{font-size:13px}.setsu p{margin:0 0 1px}.setsu .setsu-now{margin:3px 0}.setsu .setsu-now strong{font-size:16px}#setsuMonth,#setsuYear,#setsuNewYear:not([hidden]){display:inline}.overview>div{padding:3px}.overview span{display:inline;margin-right:6px}.overview strong{font-size:15px}.result-head h2{font-size:20px;margin:0}.kt-name{margin:4px 0 0}.kt-meta{margin:0 0 4px}.overview{margin-bottom:6px}.setsu-list{margin-top:3px}.setsu-list summary{min-height:0}.setsu-list ul{grid-template-columns:repeat(4,1fr);gap:0 22px}.setsu-list li{padding:0;font-size:12px;line-height:1.5;border:0}.setsu-list li.year{display:none}.setsu-list summary::after{content:none!important}.mc-term{display:inline;font-size:12px}.chart-block{margin-bottom:8px}.fortune-legend{font-size:12px;margin:2px 0}
 }
 </style>
 <script>
@@ -198,7 +200,7 @@ body{background:#fff}main{max-width:none;padding:0}
       <div class="kt-meta" id="kt-meta"></div>
       <div class="overview"><div><span>本命星</span><strong id="ov0"></strong></div><div><span>月命星</span><strong id="ov1"></strong></div><div><span>日命星</span><strong id="ov2"></strong></div></div>
 
-      <div class="setsu"><div class="setsu-title">運気の暦について</div><p>気学の暦は、私たちが普段使っているカレンダーとは少し違います。</p><p class="setsu-now">今のあなたの運気は<strong id="setsuKey"></strong></p><p id="setsuMonth"></p><p id="setsuYear"></p><p id="setsuNewYear" hidden>お正月を迎えても、気学ではまだ前年の運気が続いているのですね。</p></div>
+      <div class="setsu"><div class="setsu-title">運気の暦について</div><p>気学の暦は、私たちが普段使っているカレンダーとは少し違います。</p><p class="setsu-now">今のあなたの運気は<strong id="setsuKey"></strong></p><p id="setsuMonth"></p><p id="setsuYear"></p><p id="setsuNewYear" hidden>お正月を迎えても、気学ではまだ前年の運気が続いているのですね。</p><details class="setsu-list"><summary>毎月の節入りの日</summary><ul id="setsuList"></ul></details></div>
 
       <details class="reading" open><summary>基本の鑑定</summary><div class="reading-body">
         <div class="kt-section-label">九星気学 鑑定表</div>
@@ -887,6 +889,21 @@ function showSetsuNote_() {
     ? '今日は' + m + '月' + now.getDate() + '日ですが、' + nextMonth + '月の運気は、' + start + '始まります。'
     : start + '、' + nextMonth + '月の運気に変わります。');
   set('setsuYear', isRisshun ? '同じ日に、' + (k.year + 1) + '年の運気も始まります。' : (k.year === y && m < 12 ? '来年の' : '') + '2月4日ごろの立春から、' + (k.year + 1) + '年の運気が始まります。');
+  // 今の月から12か月分の節入りの日（万年暦から自動で出す）
+  const list = document.getElementById('setsuList');
+  list.replaceChildren();
+  for (let i = 0, shown = 0; i < 12; i++) {
+    const d = new Date(km.getFullYear(), km.getMonth() + i, 15), mm = d.getMonth() + 1, dd = setsuDay_(d.getFullYear(), mm);
+    if (!dd) break;
+    const add = (cls, ...parts) => {
+      const li = document.createElement('li');
+      li.className = cls;
+      parts.forEach(p => { const sp = document.createElement('span'); sp.textContent = p; li.appendChild(sp); });
+      list.appendChild(li);
+    };
+    if (shown !== d.getFullYear()) add('year', (shown = d.getFullYear()) + '年');
+    add(i ? '' : 'now', mm + '月の運気', mm + '月' + dd + '日から');
+  }
   document.getElementById('setsuNewYear').hidden = !(m === 12 || k.year < y);
 }
 function monthTerm_(year, month) {
